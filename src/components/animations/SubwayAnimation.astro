@@ -1,5 +1,7 @@
 ---
 // src/components/animations/SubwayAnimation.astro
+// Part 2: plain Manhattan ranking picks the wrong waypoint and a one-way tile
+// traps the ghost; teleporter-aware ranking picks the right order.
 ---
 
 <div class="subway-wrap" id="subway-anim">
@@ -9,6 +11,10 @@
 <style>
   .subway-wrap { width: 100%; max-width: 70%; margin: 0 auto; }
   .subway-grid { width: 100%; }
+
+  @media (max-width: 540px) {
+    .subway-wrap { max-width: 100%; }
+  }
 </style>
 
 <script>
@@ -22,31 +28,53 @@
       cols: 11, rows: 9, speed: 80, loop: false,
     });
 
-    // ── Tiles ──
-    engine.setTile(4, 0,  { type: 'origin' });
-    engine.setTile(4, 10, { type: 'exit' });
-    engine.setTile(0, 3,  { type: 'switch' });  // teleporter entrance
-    engine.setTile(0, 7,  { type: 'switch' });  // teleporter exit
+    // ── Layout: three rooms ──
+    // Left room (cols 0-3): start + teleporter entrance.
+    // Top-right room (rows 0-2): teleporter exit + waypoint B.
+    // Bottom-right room (rows 4-8): waypoint A + exit.
+    // Left → bottom-right: one-way tile pointing east (no way back).
+    // Top-right → bottom-right: one-way tile pointing south (no way back up).
+    //
+    // From the start, plain Manhattan distance ranks A = 7, B = 11, so it picks A,
+    // crosses the one-way tile, and can never reach B again.
+    // Teleporter-aware distance ranks B = 2 (to entrance) + 3 (exit → B) = 5, so B first.
+    const ORIGIN   = [4, 1];
+    const TELE_IN  = [2, 1];
+    const TELE_OUT = [1, 6];
 
-    const BLOCKED_TILES = [
-      [0,5],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[7,5],[8,5],
-    ];
-    BLOCKED_TILES.forEach(([r, c]) => engine.setTile(r, c, { type: 'blocked' }));
+    engine.setTile(...ORIGIN, { type: 'origin' });
+    engine.setTile(...TELE_IN,  { type: 'teleporter-in' });   // teleporter entrance
+    engine.setTile(...TELE_OUT, { type: 'teleporter-out' });  // teleporter exit
+    engine.setTile(1, 9, { type: 'waypoint' });                // waypoint B
+    engine.setTile(6, 6, { type: 'waypoint' });                // waypoint A
+    engine.setTile(8, 9, { type: 'exit' });
+
+    for (let r = 0; r < 9; r++) {
+      if (r !== 6) engine.setTile(r, 4, { type: 'blocked' });
+    }
+    engine.setTile(6, 4, { type: 'road-one-way-e' });
+    for (let c = 5; c < 11; c++) {
+      if (c !== 9) engine.setTile(3, c, { type: 'blocked' });
+    }
+    engine.setTile(3, 9, { type: 'road-one-way-s' });
+
+    const teleporters = { [TELE_IN.join(',')]: TELE_OUT };
 
     // ── Pre-computed paths ──
-    // Seq A: naive heuristic wants a straight line — left side is reachable, right is not
-    const naiveLeft  = [[4,0],[4,1],[4,2],[4,3],[4,4]];
-    const naiveRight = [[4,6],[4,7],[4,8],[4,9],[4,10]];
+    // Seq A: plain Manhattan ranking. A looks closest, so go there first.
+    const startToA = [
+      [4,1],[5,1],[6,1],[6,2],[6,3],[6,4],[6,5],[6,6],
+    ];
+    const aTowardB = [
+      [6,7],[6,8],[5,8],[5,9],[4,9],
+    ];
+    const blockedStep = [[3,9]];
 
-    // Teleporter route: hug top edge to entrance, jump, walk to exit
-    const walkToTeleA = [
-      [4,0],[3,0],[2,0],[1,0],[0,0],
-      [0,1],[0,2],[0,3],
-    ];
-    const walkFromTeleB = [
-      [0,7],[0,8],[0,9],[0,10],
-      [1,10],[2,10],[3,10],[4,10],
-    ];
+    // Seq B: teleporter-aware ranking. B first via the teleporter, then A, then exit.
+    const startToTele = [[4,1],[3,1],[2,1]];
+    const teleToB     = [[1,6],[1,7],[1,8],[1,9]];
+    const bToA        = [[2,9],[3,9],[4,9],[4,8],[4,7],[4,6],[5,6],[6,6]];
+    const aToExit     = [[7,6],[8,6],[8,7],[8,8],[8,9]];
 
     // ── Animation loop ──
     let active = false;
@@ -62,25 +90,34 @@
       while (active) {
         engine.clearPhases();
 
-        // Seq A — BFS wave shows left side only (no teleporter), then heuristic path attempt
-        engine.addPhase({ type: 'wavefront', origin: [4, 0], speed: 125 });
-        engine.addPhase({ type: 'reset' });
-        engine.addPhase({ type: 'path',    cells: naiveLeft,  speed: 40 });
-        engine.addPhase({ type: 'recolor', to: 'path-success' });          // left side: reachable
-        engine.addPhase({ type: 'path',    cells: naiveRight, speed: 40 });
-        engine.addPhase({ type: 'recolor', to: 'path-fail' });             // right side: blocked
-        engine.addPhase({ type: 'label',   text: 'WALL BLOCKS DIRECT PATH', style: 'fail', duration: 1600 });
-        engine.addPhase({ type: 'pause',   duration: 1200 });
+        // The BFS itself reaches every room: teleporter edges and one-way tiles included.
+        engine.addPhase({ type: 'wavefront', origin: ORIGIN, speed: 110, teleporters });
         engine.addPhase({ type: 'reset' });
 
-        // Seq B — teleporter-aware route (orange draw → teal success)
-        engine.addPhase({ type: 'wavefront', origin: [4, 0], speed: 125, teleporters: { '0,3': [0, 7] } });
-        engine.addPhase({ type: 'reset' });
-        engine.addPhase({ type: 'path',    cells: walkToTeleA,   speed: 40 });
-        engine.addPhase({ type: 'label',   text: 'TELEPORT ──▶', style: 'success', duration: 700 });
-        engine.addPhase({ type: 'path',    cells: walkFromTeleB, speed: 40 });
+        // Seq A: rank by plain Manhattan distance
+        engine.addPhase({ type: 'label',   text: 'MAP DISTANCE: NEAR WAYPOINT FIRST', style: 'success', duration: 1100 });
+        engine.addPhase({ type: 'path',    cells: startToA, speed: 50 });
         engine.addPhase({ type: 'recolor', to: 'path-success' });
-        engine.addPhase({ type: 'label',   text: 'EXIT REACHED VIA TELEPORTER', style: 'success', duration: 1600 });
+        engine.addPhase({ type: 'pause',   duration: 500 });
+        engine.addPhase({ type: 'reset' });
+        engine.addPhase({ type: 'path',    cells: aTowardB, speed: 50 });
+        engine.addPhase({ type: 'path',    cells: blockedStep, style: 'fail', speed: 50 });
+        engine.addPhase({ type: 'recolor', to: 'path-fail' });
+        engine.addPhase({ type: 'label',   text: 'TRAPPED: TOP WAYPOINT UNREACHABLE', style: 'fail', duration: 1800 });
+        engine.addPhase({ type: 'pause',   duration: 900 });
+        engine.addPhase({ type: 'reset' });
+
+        // Seq B: rank with teleporter-aware distance
+        engine.addPhase({ type: 'label',   text: 'WITH TELEPORTER: TOP WAYPOINT FIRST', style: 'success', duration: 1100 });
+        engine.addPhase({ type: 'path',    cells: startToTele, speed: 50 });
+        engine.addPhase({ type: 'label',   text: 'TELEPORT ──▶', style: 'success', duration: 600 });
+        engine.addPhase({ type: 'path',    cells: teleToB, speed: 50 });
+        engine.addPhase({ type: 'recolor', to: 'path-success' });
+        engine.addPhase({ type: 'path',    cells: bToA, speed: 50 });
+        engine.addPhase({ type: 'recolor', to: 'path-success' });
+        engine.addPhase({ type: 'path',    cells: aToExit, speed: 50 });
+        engine.addPhase({ type: 'recolor', to: 'path-success' });
+        engine.addPhase({ type: 'label',   text: 'EXIT REACHED: SOLVED', style: 'success', duration: 1600 });
         engine.addPhase({ type: 'pause',   duration: 1200 });
         engine.addPhase({ type: 'reset' });
 

@@ -85,6 +85,9 @@ export class GridAnimationEngine {
     this._timers = [];
     if (this._rafId) { cancelAnimationFrame(this._rafId); this._rafId = null; }
     if (this._labelResolve) { this._labelResolve(); this._labelResolve = null; }
+    // Unblock the in-flight phase: its timers were just cleared, so its own
+    // promise would never settle and play() would hang forever.
+    if (this._stopResolve) { this._stopResolve(); this._stopResolve = null; }
     this.reset();
   }
 
@@ -99,14 +102,16 @@ export class GridAnimationEngine {
   play() {
     if (this._running) return Promise.resolve();
     this._running = true;
+    this._stopSignal = new Promise(resolve => { this._stopResolve = resolve; });
     return this._runCycle();
   }
 
   async _runCycle() {
     this._timers = [];
+    const stopSignal = this._stopSignal;
     for (const phase of this._phases) {
       if (!this._running) return;
-      await this._executePhase(phase);
+      await Promise.race([this._executePhase(phase), stopSignal]);
     }
     // One full cycle complete — promise resolves here
     if (this.loop && this._running) {
@@ -128,6 +133,9 @@ export class GridAnimationEngine {
       case 'counter':   this._executeCounter(phase); return; // non-blocking
       case 'pause':     return this._executePause(phase);
       case 'reset':     return this._executeReset();
+      case 'tile':      // swap a tile mid-animation, e.g. switch on / gate opening
+        this.setTile(phase.row, phase.col, { type: phase.tileType, label: phase.label });
+        return;
       default:          console.warn(`Unknown phase type: ${phase.type}`);
     }
   }
@@ -291,6 +299,21 @@ export class GridAnimationEngine {
     // Returns undefined — phase queue continues immediately
   }
 
+  // One-way tiles ('road-one-way-n|s|e|w'): movement onto or off of them is
+  // only allowed in the arrow's direction.
+  _oneWayDir(key) {
+    const m = this._tileMap.get(key)?.type?.match(/^road-one-way-([nsew])$/);
+    return m ? { n: [-1, 0], s: [1, 0], e: [0, 1], w: [0, -1] }[m[1]] : null;
+  }
+
+  _canStep(fromKey, toKey, dr, dc) {
+    for (const key of [fromKey, toKey]) {
+      const dir = this._oneWayDir(key);
+      if (dir && (dir[0] !== dr || dir[1] !== dc)) return false;
+    }
+    return true;
+  }
+
   _computeBFSLayers(originRow, originCol, teleporters = {}) {
     const originTile = this._tileMap.get(`${originRow},${originCol}`);
     if (originTile?.type === 'blocked') return [];
@@ -313,7 +336,8 @@ export class GridAnimationEngine {
           const key = `${nr},${nc}`;
           if (visited.has(key)) continue;
           const tile = this._tileMap.get(key);
-          if (tile?.type === 'blocked') continue;
+          if (tile?.type === 'blocked' || tile?.type === 'gate') continue; // locked gates block like walls
+          if (!this._canStep(`${r},${c}`, key, dr, dc)) continue;
           visited.add(key);
           next.push([nr, nc]);
         }

@@ -1,10 +1,11 @@
 ---
 title: "Advanced Pathfinding, Part 2"
-subtitle: "One-way tiles and teleporters break the distance heuristic"
-date: 2026-03-26
+subtitle: "One-way tiles break switch priority, and teleporters break the distance heuristic"
+date: 2026-12-20
 game: "Pathways & Poltergeists"
+author: "Ossy, Co-creator, Pathways & Poltergeists"
 tags: ["devlog", "pathfinding", "algorithms", "game-dev"]
-draft: true
+draft: false
 series: "pathfinding"
 seriesPart: 2
 seriesTitle: "Advanced Pathfinding"
@@ -13,21 +14,31 @@ seriesTotal: 3
 
 import DirectionalAnimation from '../../components/animations/DirectionalAnimation.astro';
 import SubwayAnimation from '../../components/animations/SubwayAnimation.astro';
+import MuxVideo from '../../components/MuxVideo.astro';
 
-## Part 3: One-Way Directional Tiles & Teleporters
+## Where We Left Off
+
+In [Part 1](/devlog/pathfinding-1/) we turned a plain old breadth first search (BFS) into a state-aware search. Every state tracks the ghost's position, it's waypoints collected, and the switches flipped. We prioritized opening activating switches first, since there may be waypoints hidden behind locked gates. This was initially sound logic that worked for our early levels.
+
+That was until we added one-way directional tiles.
+
+---
+
+## One-Way Directional Tiles
 
 ### The Problem
 
-Here's where things first started getting tricky. If we look at this specific edge case in lvl 49. We have a waypoints right at the start then a one way directional followed by a switch. Since switches are hardcoded to be pathed over first, the pathfinder just instantly breaks since it cannot pass back over the one-ways and return to the waypoints.
+Our first edge case didn't arise until lvl 58. There's a waypoint right next to the start, then a one-way directional tile, followed by a switch. Since switches were hard-coded to be pathed over first, the ghost wants to head straight through the one-way tile first for the switch. That same one-way ends up preventing it from turning around to hit skipped over waypoint.
 
 <DirectionalAnimation />
+<p class="media-caption">Switch first strands the ghost past the one-way tile. Closest first grabs the waypoint on the way.</p>
 
 ### The Solution
 
-We added the ability to search by a layer of ranking, which was the shortest "distance" to required positions (waypoints). To accomplish this, we can look at it the same way a taxi cab in New York calculates distance for a fair. By using a heuristic which finds the shortest actual distance traveled, instead of drawing a straight line from A to B.
+We dropped the hard-coded switch priority and replaced it with a ranking: visit whichever required target (switch or waypoint) is closest. To measure "closest," we used Manhattan distance, sometimes called taxicab distance. Think of how a cab in New York gets you across town. It can't cut diagonally through buildings, so the trip is the number of blocks across plus the number of blocks up or down. On our grid that's the column difference plus the row difference, instead of a straight line from A to B.
 
 ```
-// Manhattan Distance Ordering — replaces hard-coded switch priority
+// Manhattan Distance Ordering: replaces hard-coded switch priority
 
 all_targets = remaining_switches + unvisited_waypoints
 
@@ -36,19 +47,28 @@ sort all_targets by: Manhattan distance from current position
 visit closest target first, regardless of type
 ```
 
-This fix worked well for a while until we got to the teleporter edge cases.
+In level 49 the waypoint is now the closest ranked target, so now the ghost collects it before crossing the one-way tile to hit the switch.
 
-### The Teleporter Problem
+This fix worked well for a while, until we found our first teleporter edge cases.
 
-<p class="draft-stub">[ copy in progress — distance ranking seemed like the fix, then teleporters broke it ]</p>
+---
 
-<p class="draft-stub">[ copy in progress — subway analogy: planning a route by straight-line distance, missing the shortcut ]</p>
+## Teleporters
+
+### The Problem
+
+Teleporters were never a problem for the search itself. To the regular BFS, a teleporter is just one more neighbor: stepping onto the entrance puts the exit tile in the next layer of the search, the same as any tile next door. The search handled them fine. Our new ranking did not.
+
+Manhattan distance only knows about rows and columns. It has no idea a teleporter can carry the ghost across half the board in a single step. A target that sits right next to a teleporter exit can look like the farthest thing on the board, even when it's actually one of the quickest to reach. And a target that looks close might be on the other side of a wall, with a long walk around. So the ranking started picking targets in the wrong order again, and on levels that also have one-way tiles, the wrong order is often a dead end.
+
+It's like planning a trip across a city by looking at a map and heading for whatever looks closest. The museum across the river looks far away, so you save it for last. But there's a subway station at the end of your street that drops you right at the museum's front door. Judging by the map alone, you'd never take the train.
 
 <SubwayAnimation />
+<p class="media-caption">By map distance the lower waypoint looks closest, and the one-way tile traps the ghost once it's there. Counting the teleporter shows the top waypoint is actually closer.</p>
 
 ### Teleporter-Aware Distance
 
-<p class="draft-stub">[ copy in progress — teleporter-aware distance estimation ]</p>
+The fix was to teach the ranking what the BFS already knew. When we estimate the distance to a target, we check the walking distance, and we also check the route through every teleporter on the grid: walk to the entrance, pop out of the exit, and walk the rest of the way. Whichever is shorter becomes the estimate.
 
 ```
 // Teleporter-Aware Distance Estimate
@@ -64,8 +84,11 @@ function estimateDistance(from, to):
     return best
 ```
 
-<p class="draft-stub">[ copy in progress — close Part 3 ]</p>
+This is still an estimate. It doesn't know about walls or locked gates any more than plain Manhattan distance does. But it no longer punishes a target for being far away on the map when a teleporter makes it close in practice. With one-way tiles and teleporters both accounted for, the ghosts were finally choosing targets by how far they really were, not how far away they looked.
+
+<MuxVideo playbackId="KJUapr702aGQnuB4Kn3zgkE00bvDPHbWYaf7gbwCW15vg" title="Pathways & Poltergeists: one-way tiles and teleporters demo" />
+<p class="media-caption">Level 58, Along the Way: one-way tiles and teleporters, solved in one run.</p>
 
 ---
 
-*In Part 3 we add multiple ghosts — which turns out to be the final piece that forces a complete rethink of target ordering.*
+*In Part 3 we add multiple ghosts, which turns out to be the final piece that forces a complete rethink of target ordering.*
