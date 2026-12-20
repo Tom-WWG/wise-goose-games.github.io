@@ -19,12 +19,18 @@ for (const entry of sorted) {
   if (entry.data.series) {
     if (seenSeries.has(entry.data.series)) continue;
     seenSeries.set(entry.data.series, true);
-    const seriesParts = entries.filter(e => e.data.series === entry.data.series);
+    const seriesParts = entries
+      .filter(e => e.data.series === entry.data.series)
+      .sort((a, b) => (a.data.seriesPart ?? 0) - (b.data.seriesPart ?? 0));
+    const total = entry.data.seriesTotal;
     listItems.push({
       kind: 'series',
-      slug: entry.data.series,
+      // Link to the first published part: there is no /devlog/<series>/ landing page.
+      slug: seriesParts[0].slug,
       title: entry.data.seriesTitle ?? entry.data.title,
-      subtitle: `${seriesParts.length}-part series`,
+      subtitle: total && total > seriesParts.length
+        ? `${seriesParts.length} of ${total} parts published`
+        : `${seriesParts.length}-part series`,
       date: entry.data.date,
       partCount: seriesParts.length,
     });

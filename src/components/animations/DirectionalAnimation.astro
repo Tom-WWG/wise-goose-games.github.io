@@ -1,24 +1,152 @@
 ---
 // src/components/animations/DirectionalAnimation.astro
-// TODO: Implement when Part 3 copy is finalised.
-// Illustrates: hard-coded switch priority + one-way tile = ghost stranded.
-// Then: Manhattan distance ordering visits closer target first.
+// Illustrates (Part 2): hard-coded switch priority + one-way tile = ghost stranded.
+// Then: Manhattan distance ordering visits the closer waypoint first.
+// The switch unlocks a gate in front of the exit (tile phases swap the tiles).
 ---
-<div class="anim-stub">
-  <p>[ Directional animation, coming soon ]</p>
+
+<div class="directional-wrap" id="directional-anim">
+  <div class="directional-grid" id="directional-grid"></div>
 </div>
 
 <style>
-  .anim-stub {
-    width: 100%;
-    aspect-ratio: 1;
-    background: #141414;
-    border: 1px dashed #333;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #444;
-    font-size: 12px;
+  .directional-wrap { width: 100%; max-width: 70%; margin: 0 auto; }
+  .directional-grid { width: 100%; }
+
+  @media (max-width: 540px) {
+    .directional-wrap { max-width: 100%; }
   }
 </style>
+
+<script>
+  import { GridAnimationEngine } from './GridAnimationEngine.js';
+
+  function initDirectional() {
+    const container = document.getElementById('directional-grid');
+    if (!container) return;
+
+    const engine = new GridAnimationEngine(container, {
+      cols: 11, rows: 7, speed: 80, loop: false,
+    });
+
+    // ── Tiles ──
+    // Left room: start + waypoint. Right room: switch + exit.
+    // The only connection is a one-way tile pointing east.
+    // The exit sits in a walled pocket behind a gate that the switch unlocks.
+    const SWITCH = [1, 7];
+    const GATE   = [5, 10];
+
+    engine.setTile(3, 1, { type: 'origin' });
+    engine.setTile(1, 1, { type: 'waypoint' });
+    engine.setTile(3, 4, { type: 'road-one-way-e' });
+    engine.setTile(6, 10, { type: 'exit' });
+    engine.setTile(...SWITCH, { type: 'switch' });
+    engine.setTile(...GATE,   { type: 'gate' });
+
+    for (let r = 0; r < 7; r++) {
+      if (r !== 3) engine.setTile(r, 4, { type: 'blocked' });
+    }
+    engine.setTile(5, 9, { type: 'blocked' });
+    engine.setTile(6, 9, { type: 'blocked' });
+
+    // Phases that flip the switch on/off and lock/unlock the gate.
+    const lockGate = [
+      { type: 'tile', row: SWITCH[0], col: SWITCH[1], tileType: 'switch' },
+      { type: 'tile', row: GATE[0],   col: GATE[1],   tileType: 'gate' },
+    ];
+    const pressSwitch = [
+      { type: 'tile', row: SWITCH[0], col: SWITCH[1], tileType: 'switch-on' },
+      { type: 'pause', duration: 350 },
+      { type: 'tile', row: GATE[0],   col: GATE[1],   tileType: 'gate-open' },
+      { type: 'label', text: 'SWITCH PRESSED: GATE UNLOCKED', style: 'success', duration: 1000 },
+    ];
+
+    // ── Pre-computed paths ──
+    // Seq A: switch first. Reach the switch, then try to walk back for the waypoint.
+    const startToSwitch = [
+      [3,1],[3,2],[3,3],[3,4],[3,5],[3,6],[3,7],[2,7],[1,7],
+    ];
+    const switchBackToWaypoint = [
+      [1,7],[1,6],[1,5],[2,5],[3,5],
+    ];
+    const blockedStep = [[3,4]];
+
+    // Seq B: closest first. Waypoint, then switch, then through the gate to the exit.
+    const startToWaypoint  = [[3,1],[2,1],[1,1]];
+    const waypointToSwitch = [
+      [1,2],[2,2],[3,2],[3,3],[3,4],[3,5],[3,6],[3,7],[2,7],[1,7],
+    ];
+    const switchToExit = [
+      [1,8],[1,9],[1,10],[2,10],[3,10],[4,10],[5,10],[6,10],
+    ];
+
+    // ── Animation loop ──
+    let active = false;
+    let loopRunning = false;
+
+    function stop() {
+      active = false;
+      engine.stop();
+    }
+
+    async function runLoop() {
+      loopRunning = true;
+      while (active) {
+        engine.clearPhases();
+        const add = phases => phases.forEach(p => engine.addPhase(p));
+
+        // Seq A: hard-coded switch priority
+        add(lockGate);
+        engine.addPhase({ type: 'wavefront', origin: [3, 1], speed: 110 });   // gate stops the search short of the exit
+        engine.addPhase({ type: 'reset' });
+        engine.addPhase({ type: 'label',   text: 'RULE: SWITCHES FIRST', style: 'success', duration: 900 });
+        engine.addPhase({ type: 'path',    cells: startToSwitch, speed: 50 });
+        engine.addPhase({ type: 'recolor', to: 'path-success' });
+        add(pressSwitch);
+        engine.addPhase({ type: 'reset' });
+        engine.addPhase({ type: 'path',    cells: switchBackToWaypoint, speed: 50 });
+        engine.addPhase({ type: 'path',    cells: blockedStep, style: 'fail', speed: 50 });
+        engine.addPhase({ type: 'recolor', to: 'path-fail' });
+        engine.addPhase({ type: 'label',   text: "ONE-WAY TILE: WAYPOINT UNREACHABLE", style: 'fail', duration: 1800 });
+        engine.addPhase({ type: 'pause',   duration: 900 });
+        engine.addPhase({ type: 'reset' });
+
+        // Seq B: Manhattan distance ordering
+        add(lockGate);
+        engine.addPhase({ type: 'label',   text: 'RULE: CLOSEST TARGET FIRST', style: 'success', duration: 900 });
+        engine.addPhase({ type: 'path',    cells: startToWaypoint, speed: 50 });
+        engine.addPhase({ type: 'recolor', to: 'path-success' });
+        engine.addPhase({ type: 'path',    cells: waypointToSwitch, speed: 50 });
+        engine.addPhase({ type: 'recolor', to: 'path-success' });
+        add(pressSwitch);
+        engine.addPhase({ type: 'path',    cells: switchToExit, speed: 50 });
+        engine.addPhase({ type: 'recolor', to: 'path-success' });
+        engine.addPhase({ type: 'label',   text: 'EXIT REACHED: SOLVED', style: 'success', duration: 1600 });
+        engine.addPhase({ type: 'pause',   duration: 1200 });
+        engine.addPhase({ type: 'reset' });
+
+        await engine.play();
+      }
+      loopRunning = false;
+    }
+
+    const observer = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            active = true;
+            if (!loopRunning) runLoop();
+          } else {
+            stop();
+          }
+        });
+      },
+      { threshold: 0.3 }
+    );
+
+    observer.observe(document.getElementById('directional-anim'));
+  }
+
+  document.addEventListener('astro:page-load', initDirectional);
+  if (document.readyState !== 'loading') initDirectional();
+</script>

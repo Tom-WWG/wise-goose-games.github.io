@@ -180,6 +180,40 @@ describe('GridAnimationEngine — BFS (_computeBFSLayers)', () => {
     expect(unique.size).toBe(25);
   });
 
+  it('does not traverse locked gates', () => {
+    engine.setTile(2, 3, { type: 'gate' });
+    const layers = engine._computeBFSLayers(2, 2);
+    const allCells = layers.flat().map(([r, c]) => `${r},${c}`);
+    expect(allCells).not.toContain('2,3');
+  });
+
+  it('traverses open gates', () => {
+    engine.setTile(2, 3, { type: 'gate-open' });
+    const layers = engine._computeBFSLayers(2, 2);
+    const allCells = layers.flat().map(([r, c]) => `${r},${c}`);
+    expect(allCells).toContain('2,3');
+  });
+
+  it('only passes through one-way tiles in their arrow direction', () => {
+    // Column 2 is a wall except a one-way tile at (2,2) pointing east.
+    for (let r = 0; r < 5; r++) if (r !== 2) engine.setTile(r, 2, { type: 'blocked' });
+    engine.setTile(2, 2, { type: 'road-one-way-e' });
+
+    const fromWest = engine._computeBFSLayers(2, 0).flat().map(([r, c]) => `${r},${c}`);
+    expect(fromWest).toContain('2,2');
+    expect(fromWest).toContain('2,4'); // crossed eastward
+
+    const fromEast = engine._computeBFSLayers(2, 4).flat().map(([r, c]) => `${r},${c}`);
+    expect(fromEast).not.toContain('2,2'); // can't enter against the arrow
+    expect(fromEast).not.toContain('2,0');
+  });
+
+  it('cannot leave a one-way tile sideways or backwards', () => {
+    engine.setTile(2, 2, { type: 'road-one-way-s' });
+    const layer1 = engine._computeBFSLayers(2, 2)[1].map(([r, c]) => `${r},${c}`);
+    expect(layer1).toEqual(['3,2']); // only the arrow direction
+  });
+
   it('returns empty layers array when origin is blocked', () => {
     engine.setTile(0, 0, { type: 'blocked' });
     const layers = engine._computeBFSLayers(0, 0);
@@ -228,6 +262,44 @@ describe('GridAnimationEngine — phase queue', () => {
     expect(engine._running).toBe(true);
     engine.stop();
     expect(engine._running).toBe(false);
+  });
+
+  it.each([
+    ['pause',     { type: 'pause', duration: 10000 }],
+    ['path',      { type: 'path', cells: [[0,0],[0,1],[0,2]], speed: 5000 }],
+    ['wavefront', { type: 'wavefront', origin: [0, 0], speed: 5000 }],
+  ])('play() resolves when stop() is called mid-%s (so scroll-away/back loops can restart)', async (_name, phase) => {
+    vi.useFakeTimers();
+    engine.addPhase(phase);
+    engine.addPhase({ type: 'pause', duration: 10 });
+
+    let settled = false;
+    const promise = engine.play().then(() => { settled = true; });
+    vi.advanceTimersByTime(1);
+    engine.stop();
+    await vi.runAllTimersAsync();
+    await promise;
+
+    expect(settled).toBe(true);
+    expect(engine._running).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it('play() can run again after stop() interrupted a cycle', async () => {
+    vi.useFakeTimers();
+    engine.addPhase({ type: 'pause', duration: 10000 });
+    const first = engine.play();
+    engine.stop();
+    await first;
+
+    engine.clearPhases();
+    engine.addPhase({ type: 'pause', duration: 50 });
+    const second = engine.play();
+    expect(engine._running).toBe(true);
+    vi.advanceTimersByTime(100);
+    await second;
+    expect(engine._running).toBe(false);
+    vi.useRealTimers();
   });
 
   it('clearPhases() empties the phase queue', () => {
@@ -362,15 +434,11 @@ describe('GridAnimationEngine — label phase', () => {
     engine.addPhase({ type: 'label', text: 'test', style: 'fail' });
     engine.play().then(() => { resolved = true; });
 
-    vi.advanceTimersByTime(1499);
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(1499);
     expect(resolved).toBe(false);
 
     // Advance past label duration (1500ms) + fade (300ms) + 1ms buffer = 302ms more
-    vi.advanceTimersByTime(302);
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(302);
     expect(resolved).toBe(true);
   });
 });
@@ -397,10 +465,9 @@ describe('GridAnimationEngine — counter phase', () => {
     engine.addPhase({ type: 'pause', duration: 10 });
 
     const p = engine.play();
-    // Flush one microtask tick so _runCycle advances past the non-blocking counter
-    // phase and registers the pause's setTimeout before we advance fake time.
-    await Promise.resolve();
-    vi.advanceTimersByTime(10);
+    // Async advance flushes microtasks, so _runCycle moves past the non-blocking
+    // counter phase and registers the pause's setTimeout before time advances.
+    await vi.advanceTimersByTimeAsync(10);
     await p;
 
     expect(engine._running).toBe(false); // cycle completed — counter did not block
@@ -457,21 +524,27 @@ describe('GridAnimationEngine — pause and reset phases', () => {
 
   afterEach(() => { vi.useRealTimers(); container.remove(); });
 
+  it('tile phase changes a tile mid-animation (e.g. a gate opening)', async () => {
+    engine.setTile(1, 1, { type: 'gate' });
+    engine.addPhase({ type: 'tile', row: 1, col: 1, tileType: 'gate-open' });
+    await engine.play();
+    const cell = container.querySelector('[data-row="1"][data-col="1"]');
+    expect(cell.classList.contains('tile-gate-open')).toBe(true);
+    expect(cell.classList.contains('tile-gate')).toBe(false);
+    expect(engine._tileMap.get('1,1').type).toBe('gate-open');
+  });
+
   it('pause phase resolves after the specified duration', async () => {
     let resolved = false;
     engine.addPhase({ type: 'pause', duration: 200 });
     engine.play().then(() => { resolved = true; });
 
-    vi.advanceTimersByTime(199);
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(199);
     expect(resolved).toBe(false);
 
-    vi.advanceTimersByTime(1);
-    // Flush the async chain: _executePause resolves → _executePhase resolves →
+    // Async advance also flushes the promise chain: _executePause resolves →
     // _runCycle resumes → play() resolves → .then() sets resolved
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(1);
     expect(resolved).toBe(true);
   });
 

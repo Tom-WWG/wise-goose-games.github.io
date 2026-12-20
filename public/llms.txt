@@ -132,6 +132,7 @@ Technical development blog covering the systems behind Pathways & Poltergeists.
 An explanation of how standard BFS pathfinding was extended to handle waypoints, switch-activated gates, and one-way directional blocks in a grid-based puzzle game. Covers state-aware BFS where each search state tracks position plus collected waypoints and active switches. Written for game developers and technically curious players.
 
 - [Part 1: State-Aware BFS with Waypoints and Switches](https://wisegoosegames.com/devlog/pathfinding-1/)
+- [Part 2: One-Way Tiles, Manhattan Distance Ordering, and Teleporter-Aware Distance](https://wisegoosegames.com/devlog/pathfinding-2/)
 
 ### What is state-aware BFS?
 

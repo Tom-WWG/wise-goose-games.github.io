@@ -14,6 +14,18 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const { Content } = await entry.render();
 
+// Only link to series parts that are published; drafts render as "coming soon".
+const publishedEntries = await getCollection('devlog', ({ data }) => !data.draft);
+const publishedSlugs = new Set(publishedEntries.map((e) => e.slug));
+
+// "Up next" button at the bottom of a series part, shown only once the next part is published.
+const nextPart =
+  entry.data.series && entry.data.seriesPart
+    ? publishedEntries.find(
+        (e) => e.data.series === entry.data.series && e.data.seriesPart === entry.data.seriesPart! + 1
+      )
+    : undefined;
+
 const dateISO = entry.data.date.toISOString().split('T')[0];
 
 // Derive the game slug from the game display name for the `about` cross-reference.
@@ -81,10 +93,14 @@ const seo = getSEO({
                 <span class="devlog-series-part devlog-series-part--current" aria-current="page">
                   Part {n}
                 </span>
-              ) : (
+              ) : publishedSlugs.has(partSlug) ? (
                 <a href={`/devlog/${partSlug}/`} class="devlog-series-part">
                   Part {n}
                 </a>
+              ) : (
+                <span class="devlog-series-part devlog-series-part--upcoming">
+                  Part {n}: coming soon
+                </span>
               );
             })}
           </div>
@@ -94,6 +110,18 @@ const seo = getSEO({
       <article class="devlog-prose">
         <Content />
       </article>
+
+      {nextPart && (
+        <nav class="devlog-next-part" aria-label="Next in series">
+          <span class="devlog-next-label">
+            Up next: Part {nextPart.data.seriesPart} of {nextPart.data.seriesTotal ?? entry.data.seriesTotal}
+          </span>
+          {nextPart.data.subtitle && <p class="devlog-next-subtitle">{nextPart.data.subtitle}</p>}
+          <a href={`/devlog/${nextPart.slug}/`} class="btn-primary devlog-next-btn">
+            Continue to Part {nextPart.data.seriesPart} <span aria-hidden="true">→</span>
+          </a>
+        </nav>
+      )}
     </div>
   </main>
 </BaseLayout>
@@ -353,6 +381,35 @@ const seo = getSEO({
     }
   }
 
+  /* ── Up next (bottom of a series part) ── */
+  .devlog-next-part {
+    margin-top: 4rem;
+    padding: 2rem 1.5rem;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-medium);
+    border-left: 3px solid var(--accent);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  .devlog-next-label {
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 0.75rem;
+  }
+  .devlog-next-subtitle {
+    color: var(--text-primary);
+    font-size: 1.05rem;
+    line-height: 1.5;
+    margin: 0 0 0.5rem;
+  }
+  .devlog-next-btn {
+    font-size: 13px;
+    padding: 12px 24px;
+  }
+
   /* ── Series navigation ── */
   .devlog-series-nav {
     display: flex;
@@ -375,6 +432,7 @@ const seo = getSEO({
   }
   .devlog-series-links {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
   }
   .devlog-series-part {
@@ -383,10 +441,17 @@ const seo = getSEO({
     color: var(--text-secondary);
     text-decoration: none;
     font-size: 0.8rem;
+    white-space: nowrap;
   }
   .devlog-series-part:hover {
     border-color: var(--accent);
     color: var(--text-primary);
+  }
+  .devlog-series-part--upcoming,
+  .devlog-series-part--upcoming:hover {
+    color: var(--text-muted);
+    border-color: var(--border-medium);
+    border-style: dashed;
   }
   .devlog-series-part--current {
     background: var(--accent);
