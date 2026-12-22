@@ -1,16 +1,25 @@
 // src/utils/utm.ts
 // Platform-aware UTM link builder for store page tracking.
 //
-// Steam: standard UTM query params (utm_source, utm_medium, utm_campaign)
+// Steam: five UTM query params in the site format (see utmFormat.ts)
 // Apple App Store: ct (campaign token) + mt=8 (iOS app media type)
 // Google Play: UTM params URL-encoded inside a `referrer` query param
+
+import { steamParams } from './utmFormat';
+import type { InboundUtms } from './utmSession';
 
 const UTM_SOURCE = 'wgg_website';
 
 export type StoreUrlOptions = {
-  /** The page/section the link appears on (e.g. 'hero_cta', 'game_card') */
-  content: string;
-  /** Inbound campaign name from sessionStorage, if any */
+  /** The button placement (e.g. 'hero-cta', 'game-card') */
+  placement: string;
+  /** The page path tag (e.g. 'site-home', 'site-game') */
+  path: string;
+  /** Inbound UTMs from sessionStorage, if any (Steam passthrough) */
+  inbound?: InboundUtms | null;
+  /** Experiment tag for the term, e.g. 'x01-a' (Steam). Default: the inbound term's experiment part, if any. */
+  experiment?: string;
+  /** Inbound campaign name (Apple and Google Play only) */
   campaign?: string;
 };
 
@@ -18,19 +27,15 @@ export type StoreUrlOptions = {
  * Detect platform from URL and append the correct tracking parameters.
  */
 export function buildTrackedUrl(baseUrl: string, opts: StoreUrlOptions): string {
-  const { content, campaign } = opts;
+  const { placement: content, campaign } = opts;
   const enc = encodeURIComponent;
 
   // Steam
   if (baseUrl.includes('store.steampowered.com')) {
     const sep = baseUrl.includes('?') ? '&' : '?';
-    const parts = [
-      `utm_source=${enc(UTM_SOURCE)}`,
-      `utm_medium=web`,
-      ...(campaign ? [`utm_campaign=${enc(campaign)}`] : []),
-      `utm_content=${enc(content)}`,
-    ];
-    return `${baseUrl}${sep}${parts.join('&')}`;
+    const params = steamParams(opts.inbound ?? null, opts.placement, opts.path, opts.experiment);
+    const query = Object.entries(params).map(([k, v]) => `${k}=${enc(v)}`).join('&');
+    return `${baseUrl}${sep}${query}`;
   }
 
   // Apple App Store: ct (campaign token, max 40 chars) + mt=8

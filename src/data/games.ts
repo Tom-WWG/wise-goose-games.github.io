@@ -43,6 +43,8 @@ export interface Game {
   longDescription: string;
   features: string[];
   platforms: Record<string, GamePlatform>;
+  /** Platform keys (e.g. 'ios', 'android') to leave out of the store badges. Unset shows all. */
+  hiddenPlatforms?: string[];
   muxPlaybackId: string | null;
   trailerDuration?: string;
   steamAssets: {
@@ -77,10 +79,16 @@ export interface Game {
   };
 }
 
+/** The game's platforms minus any listed in hiddenPlatforms, as [key, platform] pairs. */
+export function visiblePlatforms(game: Game): Array<[string, GamePlatform]> {
+  const hidden = game.hiddenPlatforms ?? [];
+  return Object.entries(game.platforms).filter(([key]) => !hidden.includes(key));
+}
+
 // Pricing constants — update salePrice here when running a sale so FAQ copy stays in sync.
 const PP_BASE_PRICE = "$9.99 USD";
 const PP_SALE: Game["sale"] = undefined;
-const PP_STEAM_PRICE = PP_SALE ? PP_SALE.salePrice : PP_BASE_PRICE;
+export const PP_STEAM_PRICE = PP_SALE ? PP_SALE.salePrice : PP_BASE_PRICE;
 
 export const games: Game[] = [
   {

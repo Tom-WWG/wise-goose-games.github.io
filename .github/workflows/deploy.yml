@@ -36,6 +36,9 @@ jobs:
         env:
           PUBLIC_MUX_ENV_KEY: ${{ vars.PUBLIC_MUX_ENV_KEY }}
           PUBLIC_GA_MEASUREMENT_ID: ${{ vars.PUBLIC_GA_MEASUREMENT_ID }}
+          PUBLIC_META_PIXEL_ID: ${{ vars.PUBLIC_META_PIXEL_ID }}
+          PUBLIC_PINTEREST_TAG_ID: ${{ vars.PUBLIC_PINTEREST_TAG_ID }}
+          PUBLIC_EMAIL_FORM_ACTION: ${{ vars.PUBLIC_EMAIL_FORM_ACTION }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

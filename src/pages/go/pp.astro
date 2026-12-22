@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getSEO } from '../../utils/seo';
+
+const seo = getSEO({
+  title: 'Pathways & Poltergeists | Wise Goose Games',
+  description: 'Taking you to Pathways & Poltergeists.',
+  canonicalPath: '/pp',
+  noindex: true,
+});
+---
+
+<BaseLayout {...seo}>
+  <div class="max-w-xl mx-auto px-4 pt-40 pb-20 text-center">
+    <h1 class="font-body font-bold text-3xl mb-6">Taking you to Pathways &amp; Poltergeists</h1>
+    <p class="font-body text-base md:text-lg">
+      <a href="/pp/" class="underline" style="color: var(--accent);">Continue to Pathways &amp; Poltergeists</a>
+    </p>
+  </div>
+</BaseLayout>
+
+<script>
+  import { runRedirect } from '../../utils/experiment';
+
+  runRedirect({
+    storage: (() => {
+      try {
+        return sessionStorage;
+      } catch {
+        return null;
+      }
+    })(),
+    rand: Math.random,
+    gtag: (window as any).gtag,
+    replace: (url) => location.replace(url),
+    href: location.href,
+    startedAt: performance.now(),
+  });
+</script>

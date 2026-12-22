@@ -66,7 +66,7 @@ const { game, headerImage } = Astro.props;
           {game.tagline}
         </p>
       </div>
-      <StoreBadges client:load game={game} utmContent="hero_cta" showPrice={true} />
+      <StoreBadges client:load game={game} utmContent="hero-cta" path="site-home" showPrice={true} />
     </div>
   </div>
 </section>

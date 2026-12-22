@@ -4,9 +4,9 @@
 
 import { useEffect, useState } from 'react';
 import { detectPlatform } from '../utils/platform';
-import type { Game, GamePlatform } from '../data/games';
+import { visiblePlatforms, type Game, type GamePlatform } from '../data/games';
 import { buildTrackedUrl } from '../utils/utm';
-import { getStoredUtms } from '../utils/utmSession';
+import { getStoredUtms, type InboundUtms } from '../utils/utmSession';
 
 // ── Badge definitions ────────────────────────────────────────────
 
@@ -40,9 +40,10 @@ function googlePlayIcon() {
 
 function buildBadges(game: Game): BadgeDef[] {
   const badges: BadgeDef[] = [];
-  const steam = game.platforms['steam'];
-  const ios = game.platforms['ios'];
-  const android = game.platforms['android'];
+  const shown = Object.fromEntries(visiblePlatforms(game));
+  const steam = shown['steam'];
+  const ios = shown['ios'];
+  const android = shown['android'];
 
   if (steam) badges.push({ key: 'steam', platform: steam, ariaLabel: 'Available on Steam', preLabel: 'AVAILABLE ON', label: 'Steam', icon: steamIcon() });
   if (ios) badges.push({ key: 'ios', platform: ios, ariaLabel: 'Download on the App Store', preLabel: 'DOWNLOAD ON THE', label: 'App Store', icon: appleIcon() });
@@ -55,17 +56,19 @@ function buildBadges(game: Game): BadgeDef[] {
 
 interface Props {
   game: Game;
-  /** UTM content tag, e.g. 'hero_cta' or 'detail_top_cta' */
+  /** Button placement tag, e.g. 'hero-cta' or 'detail-top-cta' */
   utmContent: string;
+  /** Page path tag for utm_term, e.g. 'site-home' */
+  path?: string;
   /** Badge height class, e.g. 'h-[40px]' or 'h-[48px]' */
   badgeHeight?: string;
   /** Whether to show the price label before badges */
   showPrice?: boolean;
 }
 
-export default function StoreBadges({ game, utmContent, badgeHeight = 'h-[40px]', showPrice = false }: Props) {
+export default function StoreBadges({ game, utmContent, path = 'site-game', badgeHeight = 'h-[40px]', showPrice = false }: Props) {
   const [orderedBadges, setOrderedBadges] = useState<BadgeDef[]>(() => buildBadges(game));
-  const [campaign, setCampaign] = useState<string | undefined>(undefined);
+  const [inbound, setInbound] = useState<InboundUtms | null>(null);
 
   useEffect(() => {
     const detected = detectPlatform();
@@ -82,10 +85,7 @@ export default function StoreBadges({ game, utmContent, badgeHeight = 'h-[40px]'
 
     setOrderedBadges(badges);
 
-    const utms = getStoredUtms();
-    if (utms?.utm_campaign) {
-      setCampaign(utms.utm_campaign);
-    }
+    setInbound(getStoredUtms());
   }, [game]);
 
   const sale = game.sale;
@@ -115,10 +115,11 @@ export default function StoreBadges({ game, utmContent, badgeHeight = 'h-[40px]'
         return (
           <a
             key={badge.key}
-            href={buildTrackedUrl(badge.platform.url, { content: utmContent, campaign })}
+            href={buildTrackedUrl(badge.platform.url, { placement: utmContent, path, inbound, campaign: inbound?.utm_campaign })}
             target="_blank"
             rel="noopener noreferrer"
-            data-utm-enhanced=""
+            data-placement={utmContent}
+            data-path={path}
             aria-label={badge.ariaLabel}
             className=""
           >
