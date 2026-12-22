@@ -11,7 +11,7 @@ Wise Goose Games is a two-person independent game studio based in California, fo
 
 The studio designs games that trust players to figure things out. No tutorials that play the game for you, no hint systems that short-circuit the thinking, and no difficulty toggles that sidestep the design. Instead, the studio builds progression systems that teach through play: each new mechanic is introduced clearly, given space to breathe, and then combined with what came before.
 
-The studio builds for as many platforms as possible. Its debut title launched simultaneously on Steam, iOS, and Android.
+Its debut title is available on Steam for Windows and macOS.
 
 ### Links
 
@@ -28,62 +28,67 @@ The studio builds for as many platforms as possible. Its debut title launched si
 
 ## Pathways & Poltergeists
 
-> A spatial puzzle game where players build pathways from polyomino pieces to guide ghost friends home. 83 hand-crafted puzzles across 7 mechanical zones. Looks cozy. Plays hard.
+> A spatial puzzle game where players build pathways from polyomino pieces to guide ghost friends home. 83 hand-crafted puzzles across 7 zones. Looks cozy. Plays hard.
 
 - Genre: Spatial Puzzle
 - Price: $9.99 USD (one-time purchase, no ads, no in-app purchases)
 - Release Date: February 27, 2026
-- Platforms: Steam (Windows & macOS), iOS (iPhone & iPad), Android
-- Languages: 16 supported including English, Japanese, and Korean
-- Players: Single-player only
-- Offline: Yes, works fully offline on all platforms
+- Platforms: Steam for Windows and macOS (native on Apple Silicon)
+- Languages: 16 (English, French, German, Spanish (Spain), Spanish (Latin America), Portuguese (Brazil), Japanese, Korean, Simplified Chinese, Traditional Chinese, Russian, Ukrainian, Norwegian, Swedish, Romanian and Thai)
+- Players: Single-player, with a Steam leaderboard for every level
+- Latest major update: The Ink Update (version 1.2.0), November 27, 2026
+- Offline: Yes, works fully offline
 - Steam App ID: 4085150
 
 ### Store Links
 
 - Steam: https://store.steampowered.com/app/4085150/Pathways__Poltergeists/
-- App Store: https://apps.apple.com/us/app/pathways-poltergeists/id6752310915
-- Google Play: https://play.google.com/store/apps/details?id=com.wgg.PathwaysAndPoltergeists
 - Game Page: https://wisegoosegames.com/games/pathways-poltergeists/
 
 ### Key Mechanics
 
-Players rotate and place 3D polyomino pathway pieces onto a grid to construct routes. Ghosts automatically pathfind along connected tiles once a valid path exists. Five polyomino piece types are used: I-pieces (straight corridors), L-pieces (90-degree turns), T-pieces (three-way junctions), S/Z-pieces (zigzag connectors), and O-pieces (2x2 blocks).
+Players turn stone blocks and place them on a board to join every start to its exit. When the path is whole, the ghosts walk it on their own. The blocks are polyominoes in 3D: single blocks, straight blocks, corners, L shapes, T shapes, zigzags, squares and plus shapes.
 
-Seven mechanical zones introduce new systems progressively:
-1. Basic pathing
-2. Obstacles
-3. Waypoints
-4. Teleporters
-5. Switches and gates
-6. Multi-ghost coordination
-7. Combined systems
+Seven zones each bring a new idea, in this order:
+1. Blockers (walls to build around)
+2. Markers (points the path must pass through)
+3. Portals
+4. Doubles (several ghosts at once)
+5. Arrows (one-way paths)
+6. Locks (switches and gates)
+7. Spectrum (coloured blocks that only fit their own cells)
 
-No timers. No hints. No filler. No randomness. Every puzzle is solvable through logic alone.
+No time limits. No filler. No randomness. Every puzzle is solvable through logic alone, and every solution is the player's to find.
 
 ### Features
 
-- 83 hand-crafted puzzles across 7 distinct mechanical zones
-- 3D polyomino pathway pieces (I, L, T, S/Z, O shapes)
-- Progressive difficulty curve, no tutorials needed
-- Ghost characters that automatically pathfind along constructed routes
-- Teleporters, switches, gates, waypoints, and multi-ghost coordination
-- 16 language support
-- Full offline play on all platforms
+- 83 hand-made levels across 7 zones
+- Portals, switches and gates, one-way paths, coloured blocks, and several ghosts at once
+- Undo any move, and switch between the 3D view and a clean top view
+- Keyboard, mouse or controller, with on-screen prompts that match the device in use
+- A Steam leaderboard for every level, 8 Steam Achievements and Steam Cloud saves
+- Accessibility options: HUD size, high contrast, blue and orange placement colours, steady text
+- HDR on Mac and Windows
+- 16 languages
+- Full offline play (Steam leaderboards and Steam Cloud need a connection)
 - No ads, no in-app purchases, no subscriptions
-- Native macOS support (not a port)
+- Native on Apple Silicon Macs
 - 12-20+ hours of gameplay depending on puzzle-solving speed
 
 ### System Requirements
 
-- Windows: Windows 10 64-bit or later
-- macOS: macOS 11.0 or later
-- iOS: iPhone and iPad
-- Android: Compatible with most modern Android devices
+- Windows: Windows 10 version 21H1 (64-bit) or later, DirectX 11 compatible GPU
+- macOS: macOS 11 Big Sur or later, Apple Silicon or Intel
 
 ### Playtester Response
 
-100% positive response from professional playtesters. Primary audience: adults aged 25-32 who want genuine cognitive challenge without time pressure.
+Comments from professional playtesters before launch:
+
+- "No hesitations. I was playing and thinking to myself that I would buy this game."
+- "Truly a fantastic game!"
+- "The digital art and graphics were stunning!"
+- "Satisfyingly cute!"
+- "Just enough challenge to keep me engaged without being enough to ragequit."
 
 ---
 
@@ -156,19 +161,19 @@ A spatial puzzle game is one where the core challenge involves reasoning about s
 
 ### What is a polyomino?
 
-A polyomino is a flat shape made by connecting unit squares edge-to-edge. Dominoes (2 squares), trominoes (3 squares), tetrominoes (4 squares, as in Tetris), and pentominoes (5 squares) are all polyomino types. In Pathways & Poltergeists, polyomino pieces are rendered in 3D and function as modular pathway segments.
+A polyomino is a flat shape made by connecting unit squares edge-to-edge. Dominoes (2 squares), trominoes (3 squares), tetrominoes (4 squares, as in Tetris), and pentominoes (5 squares) are all polyomino types. In Pathways & Poltergeists, the polyominoes are 3D stone blocks: single blocks, straight blocks, corners, L shapes, T shapes, zigzags, squares and plus shapes.
 
 ### How much does Pathways & Poltergeists cost?
 
-Pathways & Poltergeists is $9.99 USD on Steam, the iOS App Store, and Google Play. It is a one-time purchase with no ads, no in-app purchases, no subscriptions, and no additional paid content.
+Pathways & Poltergeists is $9.99 USD on Steam. It is a one-time purchase with no ads, no in-app purchases, no subscriptions, and no additional paid content.
 
 ### Does Pathways & Poltergeists work offline?
 
-Yes. Pathways & Poltergeists works completely offline on all platforms. No internet connection is required to play any of its 83 puzzles.
+Yes. Pathways & Poltergeists works completely offline. No internet connection is required to play any of its 83 puzzles.
 
 ### Does Pathways & Poltergeists have hints?
 
-No. There is no hint system, no timers, and no penalties. Every puzzle is solvable through logic alone. The satisfaction comes from solving puzzles on your own terms.
+The game does not give puzzle hints: every solution is the player's to find, through logic alone. It does show control hints, which can be hidden at any time. There are no time limits, and any move can be undone.
 
 ### How long does it take to beat?
 
@@ -176,11 +181,11 @@ No. There is no hint system, no timers, and no penalties. Every puzzle is solvab
 
 ### What platforms is it available on?
 
-Steam (Windows and macOS), iOS (iPhone and iPad), and Android. All versions launched simultaneously on February 27, 2026 with 16 language support.
+Steam, for Windows and macOS (native on Apple Silicon). It was released on February 27, 2026 with support for 16 languages.
 
 ### Is it multiplayer?
 
-No. Pathways & Poltergeists is single-player only with no online features.
+No. Pathways & Poltergeists is a single-player game. On Steam it has a leaderboard for every level, 8 achievements and Steam Cloud saves.
 
 ### Who made it?
 

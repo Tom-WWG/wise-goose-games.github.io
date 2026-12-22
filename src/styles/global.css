@@ -159,15 +159,6 @@ body {
   z-index: 1;
 }
 
-.store-badge-secondary {
-  background-color: var(--bg-elevated);
-  transition: background-color 0.2s ease, border-color 0.2s ease;
-  border: 1px solid var(--border-strong);
-}
-.store-badge-secondary:hover {
-  border-color: var(--text-muted);
-}
-
 /* Legacy — keep so any direct .store-badge refs don't break */
 .store-badge {
   background-color: var(--bg-elevated);
@@ -305,9 +296,9 @@ body {
   }
 }
 
-/* Store badge row — binary layout: vertical centered stack OR horizontal row.
-   Column mode: centered, content-width buttons (no full-bleed stretch).
-   Row mode (640px+): horizontal, all badges at identical min-width. */
+/* Store badge row: the price and the Steam button.
+   Below 640px: stacked and centered, content-width button (no full-bleed stretch).
+   640px and up: side by side. */
 .store-badge-row {
   display: flex;
   flex-direction: column;
@@ -318,7 +309,7 @@ body {
   width: auto;           /* fit content — no full-width stretch on mobile */
 }
 .store-badge-row > a > div {
-  min-width: 240px;      /* uniform minimum so all three match in column mode */
+  min-width: 240px;      /* large tap target on phones */
 }
 @media (min-width: 640px) {
   .store-badge-row {

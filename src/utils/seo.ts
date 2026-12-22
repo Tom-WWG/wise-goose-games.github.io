@@ -97,17 +97,15 @@ export function getVideoGameSchema(game: {
   steamAssets: { header?: string; screenshots?: string[] };
   muxPlaybackId: string | null;
   trailerDuration?: string;
+  trailerUploadDate?: string;
+  languages?: string[];
 }) {
   const platformMap: Record<string, string[]> = {
     steam: ["PC", "macOS"],
-    ios: ["iOS"],
-    android: ["Android"],
   };
   const platformNames = Object.keys(game.platforms).flatMap((p) => platformMap[p] ?? [p]);
   const osMap: Record<string, string[]> = {
     steam: ["Windows", "macOS"],
-    ios: ["iOS"],
-    android: ["Android"],
   };
   const operatingSystems = Object.keys(game.platforms).flatMap((p) => osMap[p] ?? [p]);
 
@@ -138,6 +136,7 @@ export function getVideoGameSchema(game: {
   );
 
   // Build trailer VideoObject if available
+  const uploadDate = game.trailerUploadDate ?? datePublished;
   const trailer = game.muxPlaybackId
     ? {
         "@type": "VideoObject" as const,
@@ -146,8 +145,8 @@ export function getVideoGameSchema(game: {
         thumbnailUrl: `https://image.mux.com/${game.muxPlaybackId}/thumbnail.jpg`,
         contentUrl: `https://stream.mux.com/${game.muxPlaybackId}/highest.mp4`,
         embedUrl: `https://player.mux.com/${game.muxPlaybackId}`,
-        duration: game.trailerDuration ?? "PT1M32S",
-        ...(datePublished ? { uploadDate: datePublished } : {}),
+        ...(game.trailerDuration ? { duration: game.trailerDuration } : {}),
+        ...(uploadDate ? { uploadDate } : {}),
       }
     : undefined;
 
@@ -155,7 +154,7 @@ export function getVideoGameSchema(game: {
     "@context": "https://schema.org",
     "@type": "VideoGame",
     name: game.title,
-    inLanguage: "en",
+    inLanguage: game.languages ?? "en",
     url: `${SITE_URL}/games/${game.id}/`,
     description: game.shortDescription,
     genre: game.genre,
