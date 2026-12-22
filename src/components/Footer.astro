@@ -62,6 +62,14 @@ import { Image } from 'astro:assets';
         >
           Contact
         </a>
+        <button
+          type="button"
+          data-cookie-settings
+          class="font-body text-[12px] font-medium transition-colors hover:text-[var(--text-secondary)] bg-transparent border-0 p-0 cursor-pointer"
+          style="color: var(--text-footer);"
+        >
+          Cookie settings
+        </button>
       </div>
     </div>
 
@@ -131,3 +139,14 @@ import { Image } from 'astro:assets';
     </div>
   </div>
 </footer>
+
+<script>
+  import * as CookieConsent from 'vanilla-cookieconsent';
+
+  // Delegated on document: the footer is replaced on every View Transitions swap,
+  // while module scripts run once per full page load, so per-button binding would be lost.
+  document.addEventListener('click', (e) => {
+    const target = e.target as Element | null;
+    if (target?.closest('[data-cookie-settings]')) CookieConsent.showPreferences();
+  });
+</script>

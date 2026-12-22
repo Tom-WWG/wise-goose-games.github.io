@@ -1,0 +1,100 @@
+---
+// src/components/ConsentBanner.astro
+// Cookie banner (vanilla-cookieconsent). Shown to every first-time visitor.
+// Mounted in a transition:persist container so a View Transitions body swap
+// neither duplicates nor drops it; run() is called once per full page load
+// because bundled module scripts do not re-execute on swaps.
+// Env: PUBLIC_META_PIXEL_ID and PUBLIC_PINTEREST_TAG_ID (unset locally, so the
+// ad loaders are no-ops).
+---
+
+<div id="consent-root" transition:persist></div>
+
+<script>
+  import 'vanilla-cookieconsent/dist/cookieconsent.css';
+  import * as CookieConsent from 'vanilla-cookieconsent';
+  import { onConsentChange } from '../utils/consent';
+  import { loadMetaPixel, loadPinterestTag, revokeAdConsent, adPageSwap } from '../utils/adTags';
+
+  const metaId = import.meta.env.PUBLIC_META_PIXEL_ID ?? '';
+  const pinterestId = import.meta.env.PUBLIC_PINTEREST_TAG_ID ?? '';
+
+  function apply() {
+    onConsentChange(
+      {
+        analytics: CookieConsent.acceptedCategory('analytics'),
+        ads: CookieConsent.acceptedCategory('ads'),
+      },
+      {
+        gtag: (...args: unknown[]) => {
+          const g = (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag;
+          if (typeof g === 'function') g(...args);
+        },
+        loadMeta: () => loadMetaPixel(metaId),
+        loadPinterest: () => loadPinterestTag(pinterestId),
+        revokeAds: revokeAdConsent,
+      },
+    );
+  }
+
+  CookieConsent.run({
+    root: '#consent-root',
+    cookie: { name: 'wgg_consent', expiresAfterDays: 182 },
+    guiOptions: {
+      consentModal: { layout: 'box inline', position: 'bottom right', equalWeightButtons: true, flipButtons: false },
+      preferencesModal: { layout: 'box', equalWeightButtons: true },
+    },
+    // Fires on first choice and, for returning visitors, on every page load.
+    onConsent: apply,
+    onChange: apply,
+    categories: {
+      necessary: { enabled: true, readOnly: true },
+      analytics: {},
+      ads: {},
+    },
+    language: {
+      default: 'en',
+      translations: {
+        en: {
+          consentModal: {
+            description: 'We use cookies to see which posts bring people here and, with your OK, to measure ads.',
+            acceptAllBtn: 'Accept all',
+            acceptNecessaryBtn: 'Only necessary',
+            showPreferencesBtn: 'Settings',
+            footer: '<a href="/privacy/">Privacy policy</a>',
+          },
+          preferencesModal: {
+            title: 'Cookie settings',
+            acceptAllBtn: 'Accept all',
+            acceptNecessaryBtn: 'Only necessary',
+            savePreferencesBtn: 'Save settings',
+            closeIconLabel: 'Close',
+            // The library hides a category section's description behind an
+            // expander, so the one-line explanations sit in a plain section
+            // shown above the toggles.
+            sections: [
+              {
+                description:
+                  '<strong>Necessary:</strong> remembers your cookie choice.<br>' +
+                  '<strong>Analytics:</strong> Google Analytics counts visits and which posts bring people here.<br>' +
+                  '<strong>Ads:</strong> Meta and Pinterest measure our ads.',
+              },
+              { title: 'Necessary', linkedCategory: 'necessary' },
+              { title: 'Analytics', linkedCategory: 'analytics' },
+              { title: 'Ads', linkedCategory: 'ads' },
+            ],
+          },
+        },
+      },
+    },
+  });
+
+  // A View Transitions swap replaces <body> and resets <html> attributes, which
+  // drops the library's visibility class. The persisted root survives, so just
+  // re-show the banner if the visitor has not chosen yet. The swap is also a new
+  // page view for the ad tags that already loaded.
+  document.addEventListener('astro:after-swap', () => {
+    if (!CookieConsent.validConsent()) CookieConsent.show();
+    adPageSwap();
+  });
+</script>

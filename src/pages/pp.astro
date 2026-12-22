@@ -1,0 +1,70 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import MuxTrailer from '../components/MuxTrailer.astro';
+import EmailSignup from '../components/EmailSignup.tsx';
+import { getSEO } from '../utils/seo';
+import { buildTrackedUrl } from '../utils/utm';
+import { games, PP_STEAM_PRICE } from '../data/games';
+
+const game = games.find((g) => g.id === 'pathways-poltergeists')!;
+const steamUrl = buildTrackedUrl(game.platforms.steam!.url, { placement: 'pp-hero', path: 'lp-pp' });
+const shots = (game.steamAssets.screenshots ?? []).slice(0, 3);
+const alts = game.steamAssets.screenshotAlts ?? [];
+const emailAction = import.meta.env.PUBLIC_EMAIL_FORM_ACTION ?? '';
+
+const seo = getSEO({
+  title: 'Pathways & Poltergeists | Wise Goose Games',
+  description: 'A puzzle game about building bridges for lost ghosts.',
+  canonicalPath: '/games/pathways-poltergeists',
+  noindex: true,
+});
+---
+
+<BaseLayout {...seo}>
+  <div class="pt-20">
+    {game.muxPlaybackId && (
+      <div class="max-w-3xl mx-auto">
+        <MuxTrailer playbackId={game.muxPlaybackId} title={game.title} contained />
+      </div>
+    )}
+
+    <div class="max-w-xl mx-auto px-4 py-6 text-center">
+      <h1 class="font-body font-bold text-2xl md:text-3xl mb-3">Pathways &amp; Poltergeists</h1>
+      <p class="font-body text-base md:text-lg mb-5">A puzzle game about building bridges for lost ghosts.</p>
+
+      <a
+        href={steamUrl}
+        class="btn-primary inline-block w-full sm:w-auto"
+        data-placement="pp-hero"
+        data-path="lp-pp"
+        rel="noopener"
+      >Wishlist on Steam</a>
+
+      <div class="mt-6">
+        <EmailSignup client:load action={emailAction} placement="pp-email" />
+      </div>
+
+      <p class="font-body text-sm mt-6">Windows and Mac &middot; {PP_STEAM_PRICE}</p>
+    </div>
+
+    <div class="max-w-3xl mx-auto px-4 pb-16 grid gap-4 md:grid-cols-3">
+      {shots.map((src, i) => (
+        <img src={src} alt={alts[i] ?? `${game.title} screenshot ${i + 1}`} loading="lazy" class="w-full" />
+      ))}
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { lpViewParams, sendGa4 } from '../utils/events';
+  import { getStoredUtms } from '../utils/utmSession';
+  import { trackAd } from '../utils/adTags';
+
+  document.addEventListener('astro:page-load', () => {
+    const p = window.location.pathname;
+    if (p !== '/pp' && p !== '/pp/') return;
+    const inbound = getStoredUtms();
+    sendGa4('lp_view', lpViewParams(inbound, inbound?.utm_term ?? null));
+    trackAd('ViewContent');
+  });
+</script>

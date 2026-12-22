@@ -36,7 +36,7 @@ const row2Cols = screenshotRow2.length === 1 ? 'grid-cols-1'
             {game.tagline}
           </p>
         </div>
-        <StoreBadges client:load game={game} utmContent="detail_top_cta" badgeHeight="h-[40px]" showPrice={true} />
+        <StoreBadges client:load game={game} utmContent="detail-top-cta" path="site-game" badgeHeight="h-[40px]" showPrice={true} />
       </div>
     </div>
   </div>
@@ -235,7 +235,7 @@ const row2Cols = screenshotRow2.length === 1 ? 'grid-cols-1'
             Available now on Steam, iOS, and Android
           </p>
         </div>
-        <StoreBadges client:visible game={game} utmContent="detail_bottom_cta" badgeHeight="h-[48px]" showPrice={false} />
+        <StoreBadges client:visible game={game} utmContent="detail-bottom-cta" path="site-game" badgeHeight="h-[48px]" showPrice={false} />
       </div>
     </div>
   </div>

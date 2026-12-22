@@ -4,13 +4,18 @@ import { MuxPlayer } from '@mux/mux-player-astro';
 interface Props {
   playbackId: string;
   title: string;
+  /**
+   * Size the trailer 16:9 from its container's width instead of the viewport
+   * (for pages that cap its width, like /pp). Same size as before on phones.
+   */
+  contained?: boolean;
 }
 
-const { playbackId, title } = Astro.props;
+const { playbackId, title, contained = false } = Astro.props;
 const poster = `https://image.mux.com/${playbackId}/thumbnail.jpg`;
 ---
 
-<div class="mux-trailer-wrap">
+<div class:list={['mux-trailer-wrap', { 'is-contained': contained }]}>
   <MuxPlayer
     playback-id={playbackId}
     metadata-video-title={title}
@@ -41,6 +46,13 @@ const poster = `https://image.mux.com/${playbackId}/thumbnail.jpg`;
     margin-inline: auto;
     height: min(56.25vw, 1080px, calc(100vh - 130px));
     background: #000;
+  }
+
+  /* Contained: 16:9 at the container's width (the page caps it), never taller than the viewport allows */
+  .mux-trailer-wrap.is-contained {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: calc(100vh - 130px);
   }
 
   .mux-trailer-wrap mux-player {
@@ -96,6 +108,8 @@ const poster = `https://image.mux.com/${playbackId}/thumbnail.jpg`;
 </style>
 
 <script>
+  import { trackTrailerUnmute } from '../utils/events';
+
   function initMuxTrailer() {
     const wrap = document.querySelector('.mux-trailer-wrap') as HTMLElement | null;
     if (!wrap) return;
@@ -106,8 +120,13 @@ const poster = `https://image.mux.com/${playbackId}/thumbnail.jpg`;
     customElements.whenDefined('mux-player').then(() => {
       const muxEl = wrap.querySelector('mux-player') as HTMLElement & {
         media?: { nativeEl?: HTMLVideoElement };
+        muted?: boolean;
       };
       if (!muxEl) return;
+
+      // trailer_play: on the first unmute of this player (once per page view);
+      // the muted autoplay sends nothing
+      trackTrailerUnmute(muxEl, window.location.pathname.replace(/^\/|\/$/g, '') || 'home');
 
       // Reduced motion: remove autoplay, show poster instead
       if (prefersReducedMotion) {

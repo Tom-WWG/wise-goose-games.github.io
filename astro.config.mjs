@@ -17,7 +17,9 @@ export default defineConfig({
       filter: (page) =>
         page !== 'https://wisegoosegames.com/steam-pulse/title-variants/' &&
         page !== 'https://wisegoosegames.com/privacy/' &&
-        page !== 'https://wisegoosegames.com/terms/',
+        page !== 'https://wisegoosegames.com/terms/' &&
+        page !== 'https://wisegoosegames.com/pp/' &&
+        page !== 'https://wisegoosegames.com/go/pp/',
       serialize(item) {
         if (item.url.includes('/steam-pulse/week-')) {
           const weekStr = item.url.match(/week-(\d+)/)?.[1];
