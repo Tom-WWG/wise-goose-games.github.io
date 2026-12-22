@@ -55,7 +55,7 @@ const statusLabel: Record<string, string> = {
       <div class="flex items-center gap-1.5 flex-wrap">
         {Object.keys(game.platforms).map((platform) => (
           <span class="text-xs text-text/60 border border-border px-1.5 py-0.5 capitalize">
-            {platform === 'ios' ? 'iOS' : platform.charAt(0).toUpperCase() + platform.slice(1)}
+            {platform.charAt(0).toUpperCase() + platform.slice(1)}
           </span>
         ))}
       </div>

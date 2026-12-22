@@ -81,27 +81,16 @@ export function enhanceStoreLinks(doc: Document, inbound: InboundUtms | null, pa
 }
 
 function platformOf(href: string): string | null {
-  if (href.includes('store.steampowered.com')) return 'steam';
-  if (href.includes('apps.apple.com')) return 'ios';
-  if (href.includes('play.google.com')) return 'android';
-  return null;
+  return href.includes('store.steampowered.com') ? 'steam' : null;
 }
 
-function fromHref(href: string, platform: string): { utm_content: string; utm_term: string } {
+function fromHref(href: string): { utm_content: string; utm_term: string } {
   try {
     const url = new URL(href);
-    if (platform === 'steam') {
-      return {
-        utm_content: url.searchParams.get('utm_content') || '',
-        utm_term: url.searchParams.get('utm_term') || '',
-      };
-    }
-    if (platform === 'ios') {
-      const parts = (url.searchParams.get('ct') || '').split('_');
-      return { utm_content: parts[parts.length - 1] || '', utm_term: '' };
-    }
-    const ref = new URLSearchParams(url.searchParams.get('referrer') || '');
-    return { utm_content: ref.get('utm_content') || '', utm_term: ref.get('utm_term') || '' };
+    return {
+      utm_content: url.searchParams.get('utm_content') || '',
+      utm_term: url.searchParams.get('utm_term') || '',
+    };
   } catch {
     return { utm_content: '', utm_term: '' };
   }
@@ -118,7 +107,7 @@ export function trackStoreClicks(doc: Document, send: (name: string, params: obj
     const href = (el as HTMLAnchorElement).href || '';
     const platform = platformOf(href);
     if (!platform) return;
-    const { utm_content, utm_term } = fromHref(href, platform);
+    const { utm_content, utm_term } = fromHref(href);
     const path = (doc.defaultView ?? globalThis).location?.pathname || '';
     send('store_click', { platform, utm_content, utm_term, path });
   });

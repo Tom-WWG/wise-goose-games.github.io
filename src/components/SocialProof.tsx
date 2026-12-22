@@ -1,5 +1,5 @@
 // src/components/SocialProof.tsx
-// Renders social proof elements (Steam reviews, press quotes, awards)
+// Renders social proof elements (press and playtester quotes, awards)
 // designed to sit near conversion CTAs per the improvement plan.
 
 import { useEffect, useState } from 'react';
@@ -10,8 +10,8 @@ interface Props {
 }
 
 export default function SocialProof({ socialProof }: Props) {
-  const { steamReviewSummary, pressQuotes, awards } = socialProof;
-  const hasContent = steamReviewSummary || (pressQuotes && pressQuotes.length > 0) || (awards && awards.length > 0);
+  const { pressQuotes, awards } = socialProof;
+  const hasContent = (pressQuotes && pressQuotes.length > 0) || (awards && awards.length > 0);
   const [activeQuoteIdx, setActiveQuoteIdx] = useState(0);
 
   useEffect(() => {
@@ -36,19 +36,6 @@ export default function SocialProof({ socialProof }: Props) {
       style={{ backgroundColor: 'var(--bg-primary)' }}
     >
       <div className="max-w-3xl mx-auto flex flex-col items-center gap-6">
-        {/* Review summary */}
-        {steamReviewSummary && (
-          <div className="flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="var(--accent)" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-star opacity-80"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            <span
-              className="font-body font-semibold text-[13px] tracking-wide"
-              style={{ color: 'var(--accent)' }}
-            >
-              {steamReviewSummary}
-            </span>
-          </div>
-        )}
-
         {/* Press quotes (Cycling) */}
         {pressQuotes && pressQuotes.length > 0 && (
           <div className="flex flex-col items-center gap-4 min-h-[120px] justify-center relative w-full overflow-hidden">
@@ -71,7 +58,7 @@ export default function SocialProof({ socialProof }: Props) {
                   className="font-body text-[11px] font-semibold uppercase tracking-[1px] mt-2 block not-italic"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  — {quote.url ? (
+                  {quote.url ? (
                     <a
                       href={quote.url}
                       target="_blank"

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import EmailSignup from '../../components/EmailSignup';
+import { GET, getStaticPaths } from '../../pages/[old].html';
 
 const page = readFileSync('src/pages/pp.astro', 'utf8');
 const signup = readFileSync('src/components/EmailSignup.tsx', 'utf8');
@@ -38,6 +39,25 @@ describe('sitemap', () => {
     const filter = config.slice(config.indexOf('filter:'), config.indexOf('serialize('));
     expect(filter).toContain("page !== 'https://wisegoosegames.com/pp/'");
     expect(filter).toContain("page !== 'https://wisegoosegames.com/go/pp/'");
+  });
+});
+
+describe('old .html addresses', () => {
+  const paths = getStaticPaths();
+
+  it('covers the five old pages, each pointing at a page that exists', () => {
+    expect(paths.map((p) => p.params.old).sort()).toEqual(['about', 'contact', 'games', 'privacy', 'terms']);
+    for (const { props } of paths) {
+      const name = props.to.replaceAll('/', '');
+      expect(existsSync(`src/pages/${name}.astro`) || existsSync(`src/pages/${name}/index.astro`)).toBe(true);
+    }
+  });
+
+  it('sends the visitor on at once and names the new address for search engines', async () => {
+    const html = await GET({ props: { to: '/contact/' } } as never).text();
+    expect(html).toContain('<meta http-equiv="refresh" content="0;url=/contact/">');
+    expect(html).toContain('<link rel="canonical" href="https://wisegoosegames.com/contact/">');
+    expect(html).toContain('<a href="/contact/">');
   });
 });
 

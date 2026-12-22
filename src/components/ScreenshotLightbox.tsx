@@ -4,10 +4,11 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 interface Props {
   screenshots: string[];
+  alts?: string[];
   gameTitle: string;
 }
 
-export default function ScreenshotLightbox({ screenshots, gameTitle }: Props) {
+export default function ScreenshotLightbox({ screenshots, alts, gameTitle }: Props) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   useEffect(() => {
@@ -65,9 +66,9 @@ export default function ScreenshotLightbox({ screenshots, gameTitle }: Props) {
 
       <img
         src={screenshots[lightboxIndex]}
-        alt={`${gameTitle} screenshot ${lightboxIndex + 1}`}
-        width={2560}
-        height={1440}
+        alt={alts?.[lightboxIndex] ?? `${gameTitle} screenshot ${lightboxIndex + 1}`}
+        width={1920}
+        height={1080}
         className="max-w-[90vw] max-h-[90vh] object-contain animate-zoom-in"
         onClick={(e) => e.stopPropagation()}
       />

@@ -39,27 +39,8 @@ describe('buildTrackedUrl: Steam', () => {
   });
 });
 
-describe('buildTrackedUrl: Apple and Google', () => {
-  it('Apple uses ct and mt=8', () => {
-    expect(buildTrackedUrl('https://apps.apple.com/app/id1', { placement: 'hero_cta', path: 'site-home' })).toBe(
-      'https://apps.apple.com/app/id1?ct=wgg_website_hero_cta&mt=8',
-    );
-  });
-
-  it('Apple includes campaign when given', () => {
-    expect(buildTrackedUrl('https://apps.apple.com/app/id1', { placement: 'hero_cta', path: 'site-home', campaign: 'spring' })).toContain(
-      'ct=wgg_website_spring_hero_cta',
-    );
-  });
-
-  it('Google Play puts UTMs in an encoded referrer', () => {
-    const url = buildTrackedUrl('https://play.google.com/store/apps/details?id=x', { placement: 'hero_cta', path: 'site-home' });
-    expect(url).toBe(
-      `https://play.google.com/store/apps/details?id=x&referrer=${encodeURIComponent('utm_source=wgg_website&utm_medium=web&utm_content=hero_cta')}`,
-    );
-  });
-
-  it('unknown platform is returned as-is', () => {
+describe('buildTrackedUrl: other links', () => {
+  it('a link that is not a Steam link is returned as-is', () => {
     expect(buildTrackedUrl('https://example.com/', { placement: 'x', path: 'site-home' })).toBe('https://example.com/');
   });
 });
